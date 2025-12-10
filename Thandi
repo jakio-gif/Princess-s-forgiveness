@@ -1,0 +1,356 @@
+import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { Undo2, Volume2, VolumeX } from "lucide-react";
+
+export default function ForgivenessPage() {
+  const [step, setStep] = useState(1);
+  const [hearts, setHearts] = useState(0);
+  const [audioOn, setAudioOn] = useState(false); // Start with audio off to be polite
+  const [secretUnlocked, setSecretUnlocked] = useState(false);
+
+  const maxHearts = 5;
+
+  // Safe vibration function
+  const vibrate = (pattern = 40) => {
+    if (typeof window !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(pattern);
+    }
+  };
+
+  // Background audio control
+  useEffect(() => {
+    const audioElement = document.getElementById('bg-audio');
+    if (!audioElement) return;
+
+    if (audioOn) {
+      audioElement.play().catch(e => console.log("Audio play failed:", e));
+    } else {
+      audioElement.pause();
+    }
+  }, [audioOn]);
+
+  // Falling Hearts Background Component
+  const FallingHearts = () => (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden z-0">
+      {[...Array(20)].map((_, i) => (
+        <motion.span
+          key={i}
+          className="absolute text-rose-400 opacity-70"
+          initial={{ 
+            x: typeof window !== 'undefined' ? Math.random() * window.innerWidth : Math.random() * 800, 
+            y: -40, 
+            scale: Math.random() + 0.5 
+          }}
+          animate={{ 
+            y: typeof window !== 'undefined' ? window.innerHeight + 40 : 700 
+          }}
+          transition={{ 
+            duration: Math.random() * 4 + 4, 
+            repeat: Infinity, 
+            delay: Math.random() * 3 
+          }}
+        >
+          ❤️
+        </motion.span>
+      ))}
+    </div>
+  );
+
+  // Heart filling logic
+  const fillHeart = () => {
+    vibrate([30, 20, 30]); // Gentle vibration pattern
+    setHearts(prev => {
+      const newVal = Math.min(prev + 1, maxHearts);
+      if (newVal === maxHearts) {
+        setSecretUnlocked(true);
+        setTimeout(() => setStep(3), 800); // Move to next step after filling
+      }
+      return newVal;
+    });
+  };
+
+  // Reset function
+  const resetAll = () => {
+    setStep(1);
+    setHearts(0);
+    setSecretUnlocked(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-pink-100 via-rose-50 to-pink-200 flex items-center justify-center p-4 relative">
+      {/* Background Audio - Using a reliable, shorter audio sample */}
+      <audio id="bg-audio" loop>
+        <source 
+          src="https://assets.mixkit.co/music/preview/mixkit-clear-love-739.mp3" 
+          type="audio/mpeg" 
+        />
+      </audio>
+
+      <FallingHearts />
+
+      <div className="relative w-full max-w-xl bg-white/90 backdrop-blur-lg border border-pink-300 rounded-2xl shadow-xl p-6 md:p-8 text-center z-10">
+        
+        {/* Audio Control */}
+        <div className="flex justify-end mb-6">
+          <button 
+            onClick={() => setAudioOn(!audioOn)} 
+            className="p-3 bg-white rounded-full shadow-lg hover:shadow-pink-200 transition-shadow"
+            aria-label={audioOn ? "Mute background music" : "Unmute background music"}
+          >
+            {audioOn ? <Volume2 size={22} /> : <VolumeX size={22} />}
+          </button>
+        </div>
+
+        {/* Heart Meter */}
+        <div className="flex justify-center mb-8 gap-2">
+          {[...Array(maxHearts)].map((_, i) => (
+            <motion.div
+              key={i}
+              animate={{ 
+                scale: hearts > i ? [1, 1.2, 1] : 1,
+                rotate: hearts > i ? [0, 10, -10, 0] : 0
+              }}
+              transition={{ duration: 0.5 }}
+              className="text-4xl md:text-5xl"
+            >
+              <span className={hearts > i ? "text-rose-500" : "text-gray-300"}>
+                {hearts > i ? "❤️" : "🤍"}
+              </span>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Step 1: Introduction */}
+        {step === 1 && (
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }} 
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-6"
+          >
+            <h1 className="text-4xl font-bold text-rose-800 mb-2">
+              I Need Your Forgiveness
+            </h1>
+            <p className="text-lg text-rose-700">
+              I fell asleep when I promised I wouldn't. I missed your calls and made you feel unheard. 
+              I'm genuinely sorry, and I'm here to make it right.
+            </p>
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setStep(2)}
+              className="px-8 py-4 bg-gradient-to-r from-rose-500 to-pink-500 text-white text-xl font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all"
+            >
+              Let Me Show You
+            </motion.button>
+          </motion.div>
+        )}
+
+        {/* Step 2: Interactive Heart Filling */}
+        {step === 2 && (
+          <motion.div 
+            initial={{ opacity: 0 }} 
+            animate={{ opacity: 1 }}
+            className="space-y-8"
+          >
+            <h2 className="text-3xl font-bold text-rose-800">
+              Please Accept My Apology
+            </h2>
+            <p className="text-rose-700">
+              Tap the heart {maxHearts} times. Each tap represents a promise I'm making to do better.
+            </p>
+
+            <div className="py-4">
+              <motion.button
+                onClick={fillHeart}
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+                className="text-8xl cursor-pointer active:scale-90 transition-transform"
+                aria-label="Add promise heart"
+              >
+                ❤️
+              </motion.button>
+            </div>
+
+            <div className="text-rose-700">
+              <p>
+                {hearts === 0 && "I promise to be more reliable..."}
+                {hearts === 1 && "I promise to listen more carefully..."}
+                {hearts === 2 && "I promise to value your time..."}
+                {hearts === 3 && "I promise to communicate better..."}
+                {hearts === 4 && "I promise to show you how much you matter..."}
+                {hearts === 5 && "All promises made. Thank you for hearing me."}
+              </p>
+              <p className="mt-2 font-medium">
+                {hearts} of {maxHearts} promises made
+              </p>
+            </div>
+
+            <div className="pt-4">
+              <button
+                onClick={resetAll}
+                className="px-5 py-2.5 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+              >
+                Start Over
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Step 3: Acknowledgement & Decision */}
+        {step === 3 && (
+          <motion.div 
+            initial={{ opacity: 0 }} 
+            animate={{ opacity: 1 }}
+            className="space-y-8"
+          >
+            <motion.h2 
+              initial={{ scale: 0.9 }} 
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 200 }}
+              className="text-4xl font-bold text-rose-800"
+            >
+              I Understand What I Did Wrong
+            </motion.h2>
+
+            <ul className="text-left text-rose-700 space-y-3 max-w-md mx-auto">
+              <li className="flex items-start">
+                <span className="text-rose-500 mr-3">•</span>
+                <span>I broke my promise to stay awake for you.</span>
+              </li>
+              <li className="flex items-start">
+                <span className="text-rose-500 mr-3">•</span>
+                <span>I was unreachable when you tried to call.</span>
+              </li>
+              <li className="flex items-start">
+                <span className="text-rose-500 mr-3">•</span>
+                <span>I made you feel unimportant, which you never are.</span>
+              </li>
+            </ul>
+
+            <p className="text-lg text-rose-700 italic">
+              You deserve better, and I'm committed to being that person for you.
+            </p>
+
+            {/* Secret Message (unlocked when all hearts filled) */}
+            {secretUnlocked && (
+              <motion.div 
+                initial={{ scale: 0 }} 
+                animate={{ scale: 1 }}
+                className="p-6 bg-gradient-to-r from-purple-100 to-pink-100 border border-purple-300 rounded-xl"
+              >
+                <p className="text-purple-800 font-semibold">✨ A Little Extra Just For You ✨</p>
+                <p className="text-purple-700 mt-2">
+                  Your patience means the world. I'm making a real plan to ensure this doesn't happen again.
+                </p>
+              </motion.div>
+            )}
+
+            <div className="flex flex-col sm:flex-row justify-center gap-4 pt-4">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setStep(4)}
+                className="px-8 py-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-semibold rounded-xl shadow-lg hover:shadow-emerald-200"
+              >
+                I Forgive You
+              </motion.button>
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setStep(5)}
+                className="px-8 py-4 bg-gradient-to-r from-rose-500 to-pink-500 text-white font-semibold rounded-xl shadow-lg hover:shadow-rose-200"
+              >
+                I Need More Time
+              </motion.button>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Step 4: Forgiven */}
+        {step === 4 && (
+          <motion.div 
+            initial={{ opacity: 0 }} 
+            animate={{ opacity: 1 }}
+            className="space-y-8"
+          >
+            <motion.div
+              animate={{ 
+                scale: [1, 1.1, 1],
+                rotate: [0, 5, -5, 0]
+              }}
+              transition={{ duration: 1.5, repeat: Infinity, repeatDelay: 1 }}
+              className="text-7xl"
+            >
+              💖
+            </motion.div>
+            
+            <h2 className="text-5xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
+              Thank You
+            </h2>
+            
+            <div className="space-y-4 text-rose-800">
+              <p className="text-xl">
+                Your forgiveness means everything to me.
+              </p>
+              <p>
+                I won't take this second chance for granted. I'll be more present, more reliable, 
+                and will always make sure you feel heard and valued.
+              </p>
+            </div>
+
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={resetAll}
+              className="px-6 py-3 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 flex items-center gap-2 mx-auto"
+            >
+              <Undo2 size={18} /> Create Another Apology
+            </motion.button>
+          </motion.div>
+        )}
+
+        {/* Step 5: Need More Time */}
+        {step === 5 && (
+          <motion.div 
+            initial={{ opacity: 0 }} 
+            animate={{ opacity: 1 }}
+            className="space-y-8"
+          >
+            <div className="text-7xl">❤️‍🩹</div>
+            
+            <h2 className="text-4xl font-bold text-rose-700">
+              I Understand Completely
+            </h2>
+            
+            <div className="space-y-4 text-rose-700">
+              <p className="text-lg">
+                Take all the time you need.
+              </p>
+              <p>
+                I'll be here, working on being better. When you're ready, I'll be ready to listen 
+                and show you through my actions that I've learned from this.
+              </p>
+              <p className="font-medium">
+                You're important to me, and I respect your feelings.
+              </p>
+            </div>
+
+            <button
+              onClick={resetAll}
+              className="px-6 py-3 bg-rose-100 text-rose-700 rounded-xl hover:bg-rose-200 flex items-center gap-2 mx-auto"
+            >
+              <Undo2 size={18} /> Start Over
+            </button>
+          </motion.div>
+        )}
+
+        {/* Footer note */}
+        <div className="mt-10 pt-6 border-t border-pink-200">
+          <p className="text-sm text-pink-600">
+            Made with sincerity for someone who deserves the best version of me.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
